@@ -1,80 +1,63 @@
-import { NotImplementedError } from "../extensions/index.js";
-
+// Hash formulas compatible with the assignment's reference values:
+// https://github.com/trekhleb/javascript-algorithms/blob/master/src/data-structures/bloom-filter/BloomFilter.js
 export default class BloomFilter {
-  /**
-   * @param {number} size - the size of the storage.
-   */
-  constructor() {
-    // Bloom filter size directly affects the likelihood of false positives.
-    // The bigger the size the lower the likelihood of false positives.
+  constructor(size = 100) {
+    if (!Number.isSafeInteger(size) || size <= 0) {
+      throw new RangeError('Filter size must be a positive integer');
+    }
+    this.size = size;
+    this.storage = this.createStore(size);
   }
 
-  /**
-   * @param {string} item
-   */
-  insert(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  insert(item) {
+    for (const index of this.getHashValues(item)) {
+      this.storage.setValue(index);
+    }
   }
 
-  /**
-   * @param {string} item
-   * @return {boolean}
-   */
-  mayContain(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  mayContain(item) {
+    return this.getHashValues(item).every(index => this.storage.getValue(index));
   }
 
-  /**
-   * Creates the data store for our filter.
-   * We use this method to generate the store in order to
-   * encapsulate the data itself and only provide access
-   * to the necessary methods.
-   *
-   * @param {number} size
-   * @return {Object}
-   */
-  createStore(/* size */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  createStore(size) {
+    const bytes = new Uint8Array(Math.ceil(size / 8));
+    return {
+      getValue(index) {
+        const mask = 1 << (index % 8);
+        return (bytes[Math.floor(index / 8)] & mask) !== 0;
+      },
+      setValue(index) {
+        const mask = 1 << (index % 8);
+        bytes[Math.floor(index / 8)] |= mask;
+      },
+    };
   }
 
-  /**
-   * @param {string} item
-   * @return {number}
-   */
-  hash1(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  hash1(item) {
+    let hash = 0;
+    for (let i = 0; i < item.length; i++) {
+      hash = Math.abs((Math.imul(hash, 33) + item.charCodeAt(i)) | 0);
+    }
+    return hash % this.size;
   }
 
-  /**
-   * @param {string} item
-   * @return {number}
-   */
-  hash2(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  hash2(item) {
+    let hash = 5381;
+    for (let i = 0; i < item.length; i++) {
+      hash = (hash << 5) + hash + item.charCodeAt(i);
+    }
+    return Math.abs(hash % this.size);
   }
 
-  /**
-   * @param {string} item
-   * @return {number}
-   */
-  hash3(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  hash3(item) {
+    let hash = 0;
+    for (let i = 0; i < item.length; i++) {
+      hash = (Math.imul(hash, 31) + item.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash % this.size);
   }
 
-  /**
-   * Runs all 3 hash functions on the input and returns an array of results.
-   *
-   * @param {string} item
-   * @return {number[]}
-   */
-  getHashValues(/* item */) {
-    throw new NotImplementedError("Not implemented");
-    // remove line with error and write your code here
+  getHashValues(item) {
+    return [this.hash1(item), this.hash2(item), this.hash3(item)];
   }
 }
